@@ -1,0 +1,596 @@
+---
+viewport:
+  width: 640
+  height: 360
+  fit: contain
+  align: center
+initial_vm_state:
+  score: 0
+  vx: 360
+  vy: -320
+  birdsLeft: 5
+  gameStarted: false
+  gameOver: false
+  victory: false
+  defeat: false
+  canLaunch: true
+  pig1Alive: true
+  pig2Alive: true
+  pig3Alive: true
+objects:
+- id: sky
+  context: canvas
+  type: rectangle
+  position:
+    x: 0
+    y: 0
+  size:
+    width: 640
+    height: 360
+  style:
+    fillStyle: "#86CCFF"
+    strokeStyle: rgba(0,0,0,0)
+    lineWidth: 0
+- id: hill-left
+  context: canvas
+  type: circle
+  position:
+    x: 110
+    y: 360
+  size:
+    radius: 120
+  style:
+    fillStyle: "#94C86B"
+    strokeStyle: rgba(0,0,0,0)
+    lineWidth: 0
+- id: hill-right
+  context: canvas
+  type: circle
+  position:
+    x: 580
+    y: 360
+  size:
+    radius: 110
+  style:
+    fillStyle: "#86BD5F"
+    strokeStyle: rgba(0,0,0,0)
+    lineWidth: 0
+- id: grass-strip
+  context: canvas
+  type: rectangle
+  position:
+    x: 0
+    y: 312
+  size:
+    width: 640
+    height: 8
+  style:
+    fillStyle: "#5FAE3F"
+    strokeStyle: "#3A7A26"
+    lineWidth: 1
+  physics:
+    bodyType: static
+    friction: 0.95
+  collision:
+    collisionGroups:
+    - ground
+    collidesWith:
+    - bird
+    - structure
+    - pig
+- id: ground
+  context: canvas
+  type: rectangle
+  position:
+    x: 0
+    y: 320
+  size:
+    width: 640
+    height: 40
+  style:
+    fillStyle: "#7A4E2D"
+    strokeStyle: "#4F2F16"
+    lineWidth: 2
+  physics:
+    bodyType: static
+    friction: 0.9
+  collision:
+    collisionGroups:
+    - ground
+    collidesWith:
+    - bird
+    - structure
+    - pig
+- id: sling-post
+  context: canvas
+  type: rectangle
+  position:
+    x: 102
+    y: 228
+  size:
+    width: 12
+    height: 84
+  style:
+    fillStyle: "#8A5936"
+    strokeStyle: "#4E2B16"
+    lineWidth: 2
+- id: sling-fork-left
+  context: canvas
+  type: rectangle
+  position:
+    x: 93
+    y: 206
+  size:
+    width: 10
+    height: 34
+  style:
+    fillStyle: "#8A5936"
+    strokeStyle: "#4E2B16"
+    lineWidth: 2
+- id: sling-fork-right
+  context: canvas
+  type: rectangle
+  position:
+    x: 115
+    y: 206
+  size:
+    width: 10
+    height: 34
+  style:
+    fillStyle: "#8A5936"
+    strokeStyle: "#4E2B16"
+    lineWidth: 2
+- id: sling-band-left
+  context: canvas
+  type: line
+  position:
+    x: 98
+    y: 214
+  size:
+    width: 1
+    height: 1
+  properties:
+    x2: "{{ 112 - ((@vm.vx - 360) * 0.15) }}"
+    y2: "{{ 252 - ((@vm.vy + 320) * 0.10) }}"
+  style:
+    strokeStyle: "#5A2E17"
+    lineWidth: 4
+- id: sling-band-right
+  context: canvas
+  type: line
+  position:
+    x: 120
+    y: 214
+  size:
+    width: 1
+    height: 1
+  properties:
+    x2: "{{ 112 - ((@vm.vx - 360) * 0.15) }}"
+    y2: "{{ 252 - ((@vm.vy + 320) * 0.10) }}"
+  style:
+    strokeStyle: "#6B3A20"
+    lineWidth: 4
+- id: controller
+  context: canvas
+  type: circle
+  position:
+    x: "{{ 112 - ((@vm.vx - 360) * 0.15) }}"
+    y: "{{ 252 - ((@vm.vy + 320) * 0.10) }}"
+  size:
+    radius: 12
+  style:
+    fillStyle: "#E53935"
+    strokeStyle: "#7F1D1D"
+    lineWidth: 2
+  showWhen:
+    "@vm.canLaunch": true
+    "@vm.gameOver": false
+  callbacks:
+    onClick: launch
+    onHover: aim_to_pointer
+    onKeyDown:
+      Space: launch
+      Enter: launch
+      r: restart_game
+    onKeyHeld:
+      ArrowUp: aim_up
+      ArrowDown: aim_down
+      ArrowLeft: power_less
+      ArrowRight: power_more
+  actions:
+    aim_up:
+      stateMutations:
+      - path: vm.vy
+        operation: decrement
+        value: 10
+    aim_down:
+      stateMutations:
+      - path: vm.vy
+        operation: increment
+        value: 10
+    power_more:
+      stateMutations:
+      - path: vm.vx
+        operation: increment
+        value: 10
+    power_less:
+      stateMutations:
+      - path: vm.vx
+        operation: decrement
+        value: 10
+    aim_to_pointer:
+      stateMutations:
+      - path: vm.vx
+        operation: set
+        value: "{{ 260 + (112 - @vm.input.pointer.x) * 3.4 }}"
+      - path: vm.vy
+        operation: set
+        value: "{{ -200 - (252 - @vm.input.pointer.y) * 3.0 }}"
+    launch:
+      spawn:
+        template:
+          context: canvas
+          type: circle
+          position:
+            x: 112
+            y: 252
+          size:
+            radius: 11
+          style:
+            fillStyle: "#E53935"
+            strokeStyle: "#3E2723"
+            lineWidth: 2
+          physics:
+            kinematic: true
+            bodyType: dynamic
+            vx: "{{ @vm.vx }}"
+            vy: "{{ @vm.vy }}"
+            ay: 900
+            bounce: 0.22
+            friction: 0.24
+            drag: 0.02
+            destroyOutOfBounds: true
+            bounds:
+              minX: -100
+              maxX: 760
+              minY: -140
+              maxY: 420
+          collision:
+            collisionGroups:
+            - bird
+            collidesWith:
+            - structure
+            - pig
+            - ground
+        offset:
+          x: 0
+          y: 0
+      stateMutations:
+      - path: vm.birdsLeft
+        operation: decrement
+        value: 1
+      - path: vm.canLaunch
+        operation: set
+        value: "{{ @vm.birdsLeft > 1 }}"
+      - path: vm.gameStarted
+        operation: set
+        value: true
+    restart_game:
+      restart: true
+- id: tower-left-post
+  context: canvas
+  type: rectangle
+  position:
+    x: 438
+    y: 250
+  size:
+    width: 18
+    height: 62
+  style:
+    fillStyle: "#C58C55"
+    strokeStyle: "#7A4B2C"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 1.4
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: tower-right-post
+  context: canvas
+  type: rectangle
+  position:
+    x: 492
+    y: 250
+  size:
+    width: 18
+    height: 62
+  style:
+    fillStyle: "#C58C55"
+    strokeStyle: "#7A4B2C"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 1.4
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: tower-beam
+  context: canvas
+  type: rectangle
+  position:
+    x: 430
+    y: 238
+  size:
+    width: 78
+    height: 12
+  style:
+    fillStyle: "#C58C55"
+    strokeStyle: "#7A4B2C"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 1.5
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: tower-top-post
+  context: canvas
+  type: rectangle
+  position:
+    x: 460
+    y: 190
+  size:
+    width: 16
+    height: 42
+  style:
+    fillStyle: "#B0BEC5"
+    strokeStyle: "#607D8B"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 1.8
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: tower-top-beam
+  context: canvas
+  type: rectangle
+  position:
+    x: 436
+    y: 178
+  size:
+    width: 64
+    height: 12
+  style:
+    fillStyle: "#B0BEC5"
+    strokeStyle: "#607D8B"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 2.0
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: side-stack-post
+  context: canvas
+  type: rectangle
+  position:
+    x: 564
+    y: 248
+  size:
+    width: 18
+    height: 64
+  style:
+    fillStyle: "#C58C55"
+    strokeStyle: "#7A4B2C"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 1.4
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: side-stack-crate
+  context: canvas
+  type: rectangle
+  position:
+    x: 548
+    y: 294
+  size:
+    width: 50
+    height: 18
+  style:
+    fillStyle: "#B0BEC5"
+    strokeStyle: "#607D8B"
+    lineWidth: 2
+  physics:
+    kinematic: true
+    bodyType: dynamic
+    ay: 900
+    mass: 1.8
+    friction: 0.75
+    bounce: 0.08
+  collision:
+    collisionGroups:
+    - structure
+    collidesWith:
+    - bird
+    - structure
+    - pig
+    - ground
+- id: pig1
+  context: canvas
+  type: circle
+  position:
+    x: 465
+    y: 270
+  size:
+    radius: 12
+  style:
+    fillStyle: "#8BC34A"
+    strokeStyle: "#33691E"
+    lineWidth: 2
+  showWhen:
+    "@vm.pig1Alive": true
+  collision:
+    collisionGroups:
+    - pig
+    collidesWith:
+    - bird
+    - structure
+    triggerOnce: true
+    onCollision: die
+  actions:
+    die:
+      destroy: true
+      stateMutations:
+      - path: vm.pig1Alive
+        operation: set
+        value: false
+      - path: vm.score
+        operation: increment
+        value: 800
+- id: pig2
+  context: canvas
+  type: circle
+  position:
+    x: 470
+    y: 160
+  size:
+    radius: 12
+  style:
+    fillStyle: "#8BC34A"
+    strokeStyle: "#33691E"
+    lineWidth: 2
+  showWhen:
+    "@vm.pig2Alive": true
+  collision:
+    collisionGroups:
+    - pig
+    collidesWith:
+    - bird
+    - structure
+    triggerOnce: true
+    onCollision: die
+  actions:
+    die:
+      destroy: true
+      stateMutations:
+      - path: vm.pig2Alive
+        operation: set
+        value: false
+      - path: vm.score
+        operation: increment
+        value: 1000
+- id: pig3
+  context: canvas
+  type: circle
+  position:
+    x: 573
+    y: 270
+  size:
+    radius: 12
+  style:
+    fillStyle: "#8BC34A"
+    strokeStyle: "#33691E"
+    lineWidth: 2
+  showWhen:
+    "@vm.pig3Alive": true
+  collision:
+    collisionGroups:
+    - pig
+    collidesWith:
+    - bird
+    - structure
+    triggerOnce: true
+    onCollision: die
+  actions:
+    die:
+      destroy: true
+      stateMutations:
+      - path: vm.pig3Alive
+        operation: set
+        value: false
+      - path: vm.score
+        operation: increment
+        value: 800
+- id: score-label
+  context: dom
+  type: div
+  position:
+    x: 20
+    y: 18
+  properties:
+    text: "SCORE {{ @vm.score }} | BIRDS {{ @vm.birdsLeft }}"
+  style:
+    color: "#FFFFFF"
+    fontSize: 16
+    fontFamily: monospace
+    fontWeight: bold
+- id: hint-label
+  context: dom
+  type: div
+  position:
+    x: 20
+    y: 42
+  properties:
+    text: "ARROWS aim | SPACE launch | R restart"
+  style:
+    color: rgba(255,255,255,0.82)
+    fontSize: 12
+    fontFamily: monospace
